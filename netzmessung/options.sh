@@ -83,33 +83,61 @@ options_upgrade() { # $1 options.json; persist the one-time upgrade without logg
 }
 
 load_options() { # $1 options.json; sets run.sh settings, never prints secrets.
-  local normalized rtr_server loader_directory
+  local normalized speedtest_server speedtest_fallback rtr_server loader_directory
   OPTIONS_LEGACY=$(jq -r 'any(keys[]; test("^(speedtest_|rtr_|run_on_start$|jitter_minutes$)"))' "$1") || return 1
   normalized=$(options_migrate "$1") || return 1
-  SPEEDTEST_MINUTE=$(jq -r 'if .speedtest.enabled then .speedtest.minute else "" end' <<< "${normalized}")
-  SPEEDTEST_INTERVAL=$(jq -r '.speedtest.interval' <<< "${normalized}")
-  SPEEDTEST_INTERVAL_UNIT=$(jq -r 'if .speedtest.interval_unit == "Tage" then "days" else "hours" end' <<< "${normalized}")
-  SPEEDTEST_HOUR=$(jq -r '.speedtest.hour' <<< "${normalized}")
-  SPEEDTEST_SERVER=$(jq -r '.speedtest.custom_server_id // empty' <<< "${normalized}")
-  [ -n "${SPEEDTEST_SERVER}" ] || SPEEDTEST_SERVER=$(options_server_id "$(jq -r '.speedtest.server' <<< "${normalized}")")
-  SPEEDTEST_FALLBACK=$(jq -r '.speedtest.custom_fallback_server_id // empty' <<< "${normalized}")
-  [ -n "${SPEEDTEST_FALLBACK}" ] || SPEEDTEST_FALLBACK=$(options_server_id "$(jq -r '.speedtest.fallback_server' <<< "${normalized}")")
-  RTR_MINUTE=$(jq -r 'if .rtr.enabled then .rtr.minute else "" end' <<< "${normalized}")
-  RTR_INTERVAL=$(jq -r '.rtr.interval' <<< "${normalized}")
-  RTR_INTERVAL_UNIT=$(jq -r 'if .rtr.interval_unit == "Tage" then "days" else "hours" end' <<< "${normalized}")
-  RTR_HOUR=$(jq -r '.rtr.hour' <<< "${normalized}")
-  RTR_CONTROL=$(jq -r '.rtr.control_server' <<< "${normalized}")
-  RTR_MODEL=$(jq -r '.rtr.model' <<< "${normalized}")
-  rtr_server=$(jq -r '.rtr.server' <<< "${normalized}")
+  {
+    IFS= read -r -d '' SPEEDTEST_MINUTE &&
+    IFS= read -r -d '' SPEEDTEST_INTERVAL &&
+    IFS= read -r -d '' SPEEDTEST_INTERVAL_UNIT &&
+    IFS= read -r -d '' SPEEDTEST_HOUR &&
+    IFS= read -r -d '' SPEEDTEST_SERVER &&
+    IFS= read -r -d '' speedtest_server &&
+    IFS= read -r -d '' SPEEDTEST_FALLBACK &&
+    IFS= read -r -d '' speedtest_fallback &&
+    IFS= read -r -d '' RTR_MINUTE &&
+    IFS= read -r -d '' RTR_INTERVAL &&
+    IFS= read -r -d '' RTR_INTERVAL_UNIT &&
+    IFS= read -r -d '' RTR_HOUR &&
+    IFS= read -r -d '' RTR_CONTROL &&
+    IFS= read -r -d '' RTR_MODEL &&
+    IFS= read -r -d '' rtr_server &&
+    IFS= read -r -d '' RUN_ON_START &&
+    IFS= read -r -d '' JITTER_MINUTES &&
+    IFS= read -r -d '' PROTECTION_ENABLED &&
+    IFS= read -r -d '' PROTECTION_THRESHOLD_MBPS &&
+    IFS= read -r -d '' PROTECTION_ROUTER_URL &&
+    IFS= read -r -d '' PROTECTION_ROUTER_PASSWORD
+  } < <(jq -j '
+    [
+      (if .speedtest.enabled then .speedtest.minute else "" end),
+      .speedtest.interval,
+      (if .speedtest.interval_unit == "Tage" then "days" else "hours" end),
+      .speedtest.hour,
+      (.speedtest.custom_server_id // ""),
+      .speedtest.server,
+      (.speedtest.custom_fallback_server_id // ""),
+      .speedtest.fallback_server,
+      (if .rtr.enabled then .rtr.minute else "" end),
+      .rtr.interval,
+      (if .rtr.interval_unit == "Tage" then "days" else "hours" end),
+      .rtr.hour,
+      .rtr.control_server,
+      .rtr.model,
+      .rtr.server,
+      .general.run_on_start,
+      .general.jitter_minutes,
+      .protection.enabled,
+      .protection.threshold_mbps,
+      .protection.router_url,
+      (.protection.password // "")
+    ] | .[] | "\(.)\u0000"
+  ' <<< "${normalized}") || return 1
+  [ -n "${SPEEDTEST_SERVER}" ] || SPEEDTEST_SERVER=$(options_server_id "${speedtest_server}")
+  [ -n "${SPEEDTEST_FALLBACK}" ] || SPEEDTEST_FALLBACK=$(options_server_id "${speedtest_fallback}")
   RTR_SERVER_UUID=""
   if [ "${rtr_server}" != 'Automatisch auswählen' ]; then
     loader_directory=$(cd -- "$(dirname "${BASH_SOURCE[0]}")" && pwd) || return 1
     RTR_SERVER_UUID=$(jq -er --arg name "${rtr_server}" '.[$name]' "${loader_directory}/rtr_servers.json") || return 1
   fi
-  RUN_ON_START=$(jq -r '.general.run_on_start' <<< "${normalized}")
-  JITTER_MINUTES=$(jq -r '.general.jitter_minutes' <<< "${normalized}")
-  PROTECTION_ENABLED=$(jq -r '.protection.enabled' <<< "${normalized}")
-  PROTECTION_THRESHOLD_MBPS=$(jq -r '.protection.threshold_mbps' <<< "${normalized}")
-  PROTECTION_ROUTER_URL=$(jq -r '.protection.router_url' <<< "${normalized}")
-  PROTECTION_ROUTER_PASSWORD=$(jq -r '.protection.password // empty' <<< "${normalized}")
 }
