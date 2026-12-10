@@ -1,13 +1,14 @@
-# Keeps the netzmessung add-on current: every three days the script bumps the
-# add-on version (the Supervisor then rebuilds the image on the device with
-# current Alpine packages), moves the base image to the newest 3.x tag, adopts
-# new Ookla CLI versions and rebuilds the RMBT client when its upstream changed.
-# Runs natively on arm64; nothing changed: about one minute, RMBT rebuild: a few
-# minutes. Hard limit 15 minutes so a hang cannot burn Actions minutes.
+# Keeps the netzmessung add-on current: daily the script moves the base image to
+# the newest 3.x release tag, adopts new Ookla CLI versions, rebuilds the RMBT
+# client when its upstream changed and builds the image to detect updated Alpine
+# packages. Only a real change bumps the add-on version (the Supervisor then
+# rebuilds the image on the device); otherwise nothing is committed.
+# Runs natively on arm64 (free for this public repository); nothing changed: about
+# two minutes, RMBT rebuild: a few minutes. Hard limit 15 minutes against hangs.
 name: Update netzmessung
 on:
   schedule:
-    - cron: "17 4 */3 * *"
+    - cron: "17 4 * * *"
   workflow_dispatch:
 permissions:
   contents: write

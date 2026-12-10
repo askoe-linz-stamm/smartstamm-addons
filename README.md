@@ -33,14 +33,16 @@ docker run --rm -v "$PWD:/repo:ro" -w /repo alpine:3.22 sh -c \
 
 ## Automatic updates
 
-The workflow **Update netzmessung** (`.github/workflows/update.yaml`, script `.github/scripts/update.sh`) runs every three days on a native arm64 runner with a 15-minute limit and commits directly to `main`:
+The workflow **Update netzmessung** (`.github/workflows/update.yaml`, script `.github/scripts/update.sh`) runs daily on a native arm64 runner with a 15-minute limit and commits directly to `main`:
 
-- moves `build.yaml` to the newest `3.x` tag of `ghcr.io/home-assistant/aarch64-base`,
+- moves `build.yaml` to the newest immutable `3.x` release tag of `ghcr.io/home-assistant/aarch64-base` (such as `3.24-2026.11.1`; a rebuilt base image gets a new tag),
 - adopts a newer Ookla CLI version from speedtest.net/apps/cli after a smoke test of its JSON output,
 - rebuilds the RMBT client when `open-rmbt-client-cli` master moved, runs one real measurement as smoke test, attaches the binary with checksum to a release and updates the pinned values in `run.sh`,
-- bumps the add-on version (CalVer `YYYY.M.D`) on every run and prepends the changes to `CHANGELOG.md`.
+- builds the add-on image without cache and compares its installed Alpine packages with `.github/netzmessung-packages.txt`,
+- only if one of these changed: bumps the add-on version (CalVer `YYYY.M.D`), records the new package list and prepends the changes to `CHANGELOG.md`. Otherwise it commits nothing.
+- an Ookla or RMBT version whose smoke test fails is not adopted and fails the run, so the workflow reports it as an issue (see Error reports).
 
-The version bump makes the Supervisor (auto-update is enabled for the add-on) rebuild the image on the device, where `apk upgrade` pulls current Alpine packages. Nothing changed: about one minute of runtime; RMBT rebuild: a few minutes. Test the script locally with `DRY_RUN=1 GH_TOKEN=$(gh auth token) .github/scripts/update.sh` (add `FORCE_RMBT_BUILD=1` to exercise the build path); it prints the diff and reverts all uncommitted changes, so commit your own edits first.
+The version bump makes the Supervisor (auto-update is enabled for the add-on) rebuild the image on the device, where `apk upgrade` pulls current Alpine packages; `BUILD_VERSION` is declared before that step so the new version also invalidates its cached layer. Changes to the add-on itself bump the version and `CHANGELOG.md` in their pull request. Nothing changed: about two minutes of runtime; RMBT rebuild: a few minutes. Test the script locally with Docker running and `DRY_RUN=1 GH_TOKEN=$(gh auth token) .github/scripts/update.sh` (add `FORCE_RMBT_BUILD=1` to exercise the build path); it prints the diff and reverts all uncommitted changes, so commit your own edits first.
 
 Dependabot checks the GitHub Actions of this workflow daily (`.github/dependabot.yml`). The actions are pinned to major tags, so its pull requests are major updates and are merged by hand after review; there is no automatic merge.
 
