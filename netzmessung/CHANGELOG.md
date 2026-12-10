@@ -1,3 +1,7 @@
+## 2026.12.10.2
+
+- RMBT client cf5d85d → 584c52d (rebuilt, smoke test passed)
+
 ## 2026.12.10.1
 
 - RTR-Netztest reads the new ping output of the RMBT client (`Ping: … ms (N pings)`), so the update workflow can adopt the current client with its upstream fixes. The attribute `ping_min` of `sensor.rtr_netztest_ping` is gone because the new client no longer reports it; `pings` stays.
