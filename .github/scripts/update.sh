@@ -95,7 +95,7 @@ COPY --from=build /src/clientRust/target/release/rmbt-client /rmbt-client
 DOCKER
   # smoke test: one real measurement, the result block must still parse
   res=$(docker run --rm --platform linux/arm64 -v "${out}:/o" alpine:3 /o/rmbt-client --host https://c01.netztest.at --type CLI --platform Linux --model "GitHub Actions" --nettype 98 2>&1 || true)
-  if ! echo "${res}" | grep -q '^Download:' || ! echo "${res}" | grep -q '^Upload:' || ! echo "${res}" | grep -q '^Ping (median):'; then
+  if ! grep -q '^Download:' <<< "${res}" || ! grep -q '^Upload:' <<< "${res}" || ! grep -q '^Ping:' <<< "${res}"; then
     echo "::error::RMBT client ${short} built but smoke test failed; keeping ${cur_rmbt_release}"; echo "${res}" | tail -12
     blocked+=("RMBT client ${short}")
     rm -rf "${out}"

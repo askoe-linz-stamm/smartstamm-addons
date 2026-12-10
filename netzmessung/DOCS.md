@@ -17,7 +17,7 @@ Both measurements run sequentially in one loop, so they never overlap.
 | `sensor.speedtest_status` | text | `ok`, `checking`, `running`, `skipped` or `error`, with message |
 | `sensor.rtr_netztest_download` | Mbit/s | Download |
 | `sensor.rtr_netztest_upload` | Mbit/s | Upload |
-| `sensor.rtr_netztest_ping` | ms | Median ping (attribute `ping_min`) |
+| `sensor.rtr_netztest_ping` | ms | Median ping (attribute `pings`) |
 | `sensor.rtr_netztest_status` | text | `ok`, `checking`, `running`, `skipped` or `error`, with message |
 
 Speedtest sensors carry `server_name`, `server_location`, `server_country`, `server_id`, `server_host`, `isp`, `share_url` and `measured_at`; RTR sensors carry `server`, `share_url`, `measured_at` and `threads`. The entity ids match the former Speedtest.net integration and the former separate add-ons, so history and dashboards keep working.
