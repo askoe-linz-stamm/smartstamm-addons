@@ -31,11 +31,10 @@ echo rtr >> /data/runs
 cat /data/test-clock >> /data/rtr-times
 printf '%s\n' "$*" >> /data/rtr-arguments
 echo "$(($(cat /data/test-clock) + 20))" > /data/test-clock
-echo 'Download: 100'
-echo 'Upload: 50'
-echo 'Ping (median): 10'
-echo 'Ping (min): 8 ms (3)'
-echo 'Result: https://example.invalid/result'
+echo 'Ping:            10.644 ms  (44 pings)'
+echo 'Download:       100.5 Mbit/s  (287544320 bytes in 7.37s, 3 thread(s))'
+echo 'Upload:          50.2 Mbit/s  (37748736 bytes in 14.40s, 3 thread(s))'
+echo 'Result:         https://example.invalid/result'
 EOF
 cat > /data/test-bin/python3 <<'EOF'
 #!/usr/bin/env bash
@@ -109,6 +108,7 @@ EOF
   [ "$(grep -c '^rtr$' /data/runs)" = 1 ]
   grep -q 'measurement-failed' "/data/${mode}.log"
   grep -q 'sensor.speedtest_status.*"ok"' "/data/${mode}.log"
+  grep -q 'sensor.rtr_netztest_ping {"state":"10.644".*"pings":44' "/data/${mode}.log"
   if [ "${mode}" = daily ]; then
     expected_speedtest=$(date -d '2026-10-01 15:30:00' +%s)
     expected_rtr=$(date -d '2026-10-02 09:30:00' +%s)

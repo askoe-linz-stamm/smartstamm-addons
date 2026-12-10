@@ -125,12 +125,13 @@ run_rtr() {
     return 1
   fi
   # parse the "=== Results ===" block of the client output
-  local down up ping_med ping_min pings share server threads
+  # Ping: "Ping: 10.6 ms (44 pings)" since client 584c52d; "Ping (median):" and "Ping (min):"
+  # before, still read so the pinned older client keeps working until the update adopts the new one.
+  local down up ping_med pings share server threads
   down=$(echo "${out}" | awk '/^Download:/{print $2}')
   up=$(echo "${out}" | awk '/^Upload:/{print $2}')
-  ping_med=$(echo "${out}" | awk '/^Ping \(median\):/{print $3}')
-  ping_min=$(echo "${out}" | awk '/^Ping \(min\):/{print $3}')
-  pings=$(echo "${out}" | awk '/^Ping \(min\):/{gsub(/[()]/,"",$5); print $5}')
+  ping_med=$(echo "${out}" | awk '/^Ping:/{print $2} /^Ping \(median\):/{print $3}')
+  pings=$(echo "${out}" | awk '/^Ping:/{gsub(/[()]/,"",$4); print $4} /^Ping \(min\):/{gsub(/[()]/,"",$5); print $5}')
   share=$(echo "${out}" | awk '/^Result:/{print $2}')
   server=$(echo "${out}" | awk '/^Server:/{print $2}')
   threads=$(echo "${out}" | awk '/^Download:/{for(i=1;i<=NF;i++) if($i ~ /^thread/) print $(i-1)}' | head -1)
@@ -145,7 +146,7 @@ run_rtr() {
     '{server:$srv, share_url:$url, measured_at:$t, threads:$th, attribution:"RTR-Netztest (RMBT), RTR-GmbH"}')
   publish sensor.rtr_netztest_download "${down}" "$(echo "${common}" | jq -c '. + {friendly_name:"RTR-Netztest Download", unit_of_measurement:"Mbit/s", device_class:"data_rate", state_class:"measurement", icon:"mdi:download-network"}')"
   publish sensor.rtr_netztest_upload "${up}" "$(echo "${common}" | jq -c '. + {friendly_name:"RTR-Netztest Upload", unit_of_measurement:"Mbit/s", device_class:"data_rate", state_class:"measurement", icon:"mdi:upload-network"}')"
-  publish sensor.rtr_netztest_ping "${ping_med}" "$(echo "${common}" | jq -c --arg mn "${ping_min}" --arg n "${pings}" '. + {friendly_name:"RTR-Netztest Ping", unit_of_measurement:"ms", device_class:"duration", state_class:"measurement", icon:"mdi:timer-outline", ping_min:($mn|tonumber), pings:($n|tonumber? // $n)}')"
+  publish sensor.rtr_netztest_ping "${ping_med}" "$(echo "${common}" | jq -c --arg n "${pings}" '. + {friendly_name:"RTR-Netztest Ping", unit_of_measurement:"ms", device_class:"duration", state_class:"measurement", icon:"mdi:timer-outline", pings:($n|tonumber? // $n)}')"
   set_status sensor.rtr_netztest_status "RTR-Netztest Status" ok "Download ${down} Mbit/s, Upload ${up} Mbit/s, Ping ${ping_med} ms"
   bashio::log.info "RTR-Netztest: down ${down} Mbit/s, up ${up} Mbit/s, ping ${ping_med} ms, ${share}"
 }
