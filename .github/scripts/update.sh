@@ -40,6 +40,26 @@ if [ "${new_base}" != "${cur_base}" ]; then
   changes+=("Base image ghcr.io/home-assistant/aarch64-base ${cur_base} → ${new_base}")
 fi
 
+# ---- Alpine packages ----------------------------------------------------------------------
+# Build the image fresh (pull, no cache), as the device does after a version bump, and list
+# "name version" of every installed package. Any difference to the recorded list is a real
+# package update. Runs before the RMBT release so a failed build cannot orphan a release.
+img=netzmessung-update-check
+docker build -q --pull --no-cache --platform linux/arm64 --build-arg "BUILD_FROM=ghcr.io/home-assistant/aarch64-base:${new_base}" \
+  --build-arg BUILD_VERSION=update-check -t "${img}" "${ADDON}" >/dev/null
+new_packages=$(mktemp)
+docker run --rm --entrypoint apk "${img}" info -v | sed -E 's/^(.+)-([0-9][^-]*-r[0-9]+)$/\1 \2/' | LC_ALL=C sort > "${new_packages}"
+docker image rm -f "${img}" >/dev/null
+[ -s "${new_packages}" ] || { echo "::error::could not list the packages of the add-on image"; exit 1; }
+if ! cmp -s "${PACKAGES}" "${new_packages}"; then
+  pkg=$(LC_ALL=C join -a1 -a2 -e - -o 0,1.2,2.2 "${PACKAGES}" "${new_packages}" \
+    | awk '$2 != $3 { print ($2 == "-") ? $1 " " $3 " (new)" : ($3 == "-") ? $1 " (removed)" : $1 " " $2 " → " $3 }' \
+    | paste -sd, - | sed 's/,/, /g')
+  changes+=("Alpine packages: ${pkg}")
+  cp "${new_packages}" "${PACKAGES}"
+fi
+rm -f "${new_packages}"
+
 # ---- Ookla CLI --------------------------------------------------------------------------
 new_ookla=$(curl -sfL https://www.speedtest.net/apps/cli | grep -o 'ookla-speedtest-[0-9.]*-linux-aarch64\.tgz' | sed 's/ookla-speedtest-\(.*\)-linux-aarch64.tgz/\1/' | sort -V | tail -1)
 if [ -n "${new_ookla}" ] && [ "${new_ookla}" != "${cur_ookla}" ]; then
@@ -51,7 +71,7 @@ if [ -n "${new_ookla}" ] && [ "${new_ookla}" != "${cur_ookla}" ]; then
     sed -i.bak "s|^OOKLA_VERSION=.*|OOKLA_VERSION=${new_ookla}|" "${RUN_SH}" && rm -f "${RUN_SH}.bak"
     changes+=("Ookla CLI ${cur_ookla} → ${new_ookla} (smoke test passed)")
   else
-    echo "::warning::Ookla CLI ${new_ookla} available but smoke test failed; keeping ${cur_ookla}"
+    echo "::error::Ookla CLI ${new_ookla} available but smoke test failed; keeping ${cur_ookla}"
     blocked+=("Ookla CLI ${new_ookla}")
   fi
   rm -rf "${tmp}"
@@ -95,25 +115,6 @@ DOCKER
     rm -rf "${out}"
   fi
 fi
-
-# ---- Alpine packages ----------------------------------------------------------------------
-# Build the image like the Supervisor does (fresh base, no cache) and list "name version" of
-# every installed package. Any difference to the recorded list is a real package update.
-img=netzmessung-update-check
-docker build -q --pull --no-cache --platform linux/arm64 --build-arg "BUILD_FROM=ghcr.io/home-assistant/aarch64-base:${new_base}" \
-  --build-arg BUILD_VERSION=update-check -t "${img}" "${ADDON}" >/dev/null
-new_packages=$(mktemp)
-docker run --rm --entrypoint apk "${img}" info -v | sed -E 's/^(.+)-([0-9][^-]*-r[0-9]+)$/\1 \2/' | LC_ALL=C sort > "${new_packages}"
-docker image rm -f "${img}" >/dev/null
-[ -s "${new_packages}" ] || { echo "::error::could not list the packages of the add-on image"; exit 1; }
-if ! cmp -s "${PACKAGES}" "${new_packages}"; then
-  pkg=$(LC_ALL=C join -a1 -a2 -e - -o 0,1.2,2.2 "${PACKAGES}" "${new_packages}" \
-    | awk '$2 != $3 { print ($2 == "-") ? $1 " " $3 " (new)" : ($3 == "-") ? $1 " (removed)" : $1 " " $2 " → " $3 }' \
-    | paste -sd, - | sed 's/,/, /g')
-  changes+=("Alpine packages: ${pkg}")
-  cp "${new_packages}" "${PACKAGES}"
-fi
-rm -f "${new_packages}"
 
 # ---- version bump, changelog, commit ------------------------------------------------------
 if [ ${#changes[@]} -eq 0 ]; then
