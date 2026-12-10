@@ -1,3 +1,9 @@
+## 2026.12.10
+
+- New versions only when something really changed: base image, Ookla CLI, RMBT client or an Alpine package. Scheduled versions without a change are gone.
+- Every new version now really runs `apk upgrade` on the device; before, the Supervisor could reuse the cached package layer.
+- Base image pinned to the release tag `3.24-2026.11.1` (same image as `3.24`), so base image rebuilds are detected.
+
 ## 2026.12.7
 
 - Scheduled rebuild: Alpine packages of the base image refreshed (`apk upgrade`), no upstream changes.
