@@ -1,3 +1,7 @@
+## 2026.12.11
+
+- Alpine packages: apk-tools 3.0.11-r0 → 3.0.12-r0, libapk 3.0.11-r0 → 3.0.12-r0
+
 ## 2026.12.10.2
 
 - RMBT client cf5d85d → 584c52d (rebuilt, smoke test passed)
