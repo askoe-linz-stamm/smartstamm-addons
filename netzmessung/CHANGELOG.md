@@ -1,3 +1,8 @@
+## 2026.12.16
+
+- Alpine packages: krb5-libs 1.22.3-r0 → 1.22.4-r0
+- Ookla CLI 1.2.0 → 1.3.0 (smoke test passed)
+
 ## 2026.12.11
 
 - Alpine packages: apk-tools 3.0.11-r0 → 3.0.12-r0, libapk 3.0.11-r0 → 3.0.12-r0
