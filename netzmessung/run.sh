@@ -19,8 +19,8 @@ API="http://supervisor/core/api"
 
 # Measurement clients, downloaded once into /data/bin (see install_clients).
 OOKLA_VERSION=1.3.0
-RMBT_RELEASE=rmbt-client-584c52d   # tag in askoe-linz-stamm/smartstamm-addons, built from open-rmbt-client-cli commit 584c52de142e1566edce2350d6866b3c08e02036
-RMBT_SHA256=557b9140de7aeb6ffd7804671be35dcd52274c032da2663573a8e227ca7b1f03
+RMBT_RELEASE=rmbt-client-d76da27   # tag in askoe-linz-stamm/smartstamm-addons, built from open-rmbt-client-cli commit d76da27d2939f7ffd50b00fad56a7416774484ae
+RMBT_SHA256=5673094627c7c301c6b57fc1854d982442e873f0a67791ff467327c9496cd6f7
 
 # Publish one sensor state. $1 entity id, $2 state, $3 attributes JSON object.
 publish() {

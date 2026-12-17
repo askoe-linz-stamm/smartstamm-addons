@@ -1,3 +1,7 @@
+## 2026.12.17
+
+- RMBT client 584c52d → d76da27 (rebuilt, smoke test passed)
+
 ## 2026.12.16
 
 - Alpine packages: krb5-libs 1.22.3-r0 → 1.22.4-r0
